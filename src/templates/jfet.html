@@ -1,0 +1,38 @@
+{% extends "base.html" %}
+{% block title %}JFET Self-Bias{% endblock %}
+{% block heading %}
+<h1>JFET Self-Bias</h1>
+<p class="lead">หาจุดทำงานของ N-channel JFET และตรวจคำตอบที่คำนวณเอง</p>
+{% endblock %}
+{% block extra_fields %}
+<h2>คำตอบของฉัน (ไม่ใส่ก็ได้)</h2>
+{% for key, name, unit in answers %}
+<label><span>{{ name }}</span><input name="{{ key }}" autocomplete="off" value="{{ form.get(key, '') }}"><span>{{ unit }}</span></label>
+{% endfor %}
+{% endblock %}
+{% block result %}
+{% set q = result.q %}
+<div class="status {{ q.status|lower }}" data-status="{{ q.status }}">
+<strong>{{ q.status }}</strong>
+{% if q.status == "OK" %}สมการใช้ได้ JFET อยู่ใน Saturation
+{% else %}ห้ามใช้ตัวเลขนี้เป็นจุดทำงาน เพราะ VDS = {{ "%.4f"|format(q.vds) }} V ต่ำกว่า {{ "%.4f"|format(q.saturation_vds) }} V<br>ต้องใช้ VDD อย่างน้อย {{ "%g"|format(result.min_vdd) }} V
+{% endif %}
+</div>
+<table>
+<tr><th>IDQ</th><td>{{ "%.4f"|format(q.id_ma) }} mA</td></tr>
+<tr><th>VGSQ</th><td>{{ "%.4f"|format(q.vgs) }} V</td></tr>
+<tr><th>VDSQ</th><td>{{ "%.4f"|format(q.vds) }} V</td></tr>
+</table>
+{% if q.rejected_id_ma is not none %}
+<p class="note">คำตอบที่ตัดทิ้ง: ID = {{ "%.4f"|format(q.rejected_id_ma) }} mA ให้ VGS = {{ "%.4f"|format(q.rejected_vgs) }} V ซึ่งต่ำกว่า VP = {{ "%g"|format(result.vp) }} V</p>
+{% endif %}
+{% if result.checks %}
+<h2>ตรวจคำตอบของฉัน (ต่างได้ไม่เกิน 1%)</h2>
+<table>
+{% for c in result.checks %}
+<tr data-check="{{ c.name }}" data-match="{{ 'yes' if c.match else 'no' }}"><th>{{ c.name }}</th><td>{{ "ตรง" if c.match else "ไม่ตรง" }} ต่าง {{ "%+.4f"|format(c.difference) }} {{ c.unit }}{% if c.is_rejected_root %}<br>นี่คือคำตอบที่ต้องตัดทิ้ง{% endif %}</td></tr>
+{% endfor %}
+</table>
+{% endif %}
+<img src="{{ result.plot }}" alt="กราฟ Transfer กับเส้น Self-Bias ตัดกันที่ VGS {{ '%.3f'|format(q.vgs) }} V, ID {{ '%.3f'|format(q.id_ma) }} mA">
+{% endblock %}

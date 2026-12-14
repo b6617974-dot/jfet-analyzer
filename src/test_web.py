@@ -1,0 +1,51 @@
+"""Web UI checks. The page must show the same results as the CLI models."""
+import unittest
+
+try:
+    import flask  # noqa: F401
+except ImportError:
+    raise unittest.SkipTest("Flask is not installed; the CLI works without it")
+
+from web import app
+
+J4 = {"vdd": 15, "rd": 2, "rs": 1, "idss": 8, "vp": -4}
+
+
+class WebTests(unittest.TestCase):
+    def get(self, path="/", **query):
+        response = app.test_client().get(path, query_string=query)
+        return response.status_code, response.get_data(as_text=True)
+
+    def test_j4_normal(self):
+        code, page = self.get(**J4)
+        self.assertEqual(code, 200)
+        for text in ('data-status="OK"', "2.0000 mA", "-2.0000 V", "9.0000 V", "data:image/png"):
+            self.assertIn(text, page)
+
+    def test_j5_shows_numbers_with_warning(self):
+        code, page = self.get(**{**J4, "vdd": 6})
+        self.assertEqual(code, 200)
+        for text in ('data-status="WARNING"', "0.0000 V", "8 V"):
+            self.assertIn(text, page)
+
+    def test_j6_error_shows_no_result(self):
+        for change in ({"vp": 4}, {"rd": ""}, {"rs": "abc"}, {"idss": "nan"}, {"vdd": "1e308"}):
+            with self.subTest(change=change):
+                code, page = self.get(**{**J4, **change})
+                self.assertEqual(code, 400)
+                self.assertIn('role="alert"', page)
+                self.assertIn(next(iter(change)).upper(), page)
+                self.assertNotIn("data-status", page)
+
+    def test_my_answer(self):
+        _, page = self.get(**J4, my_id=8, my_vds=9)
+        self.assertIn('data-check="ID" data-match="no"', page)
+        self.assertIn('data-check="VDS" data-match="yes"', page)
+
+    def test_input_is_escaped(self):
+        _, page = self.get(**{**J4, "rs": '"><script>x</script>'})
+        self.assertNotIn("<script>x", page)
+
+
+if __name__ == "__main__":
+    unittest.main()

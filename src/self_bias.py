@@ -41,6 +41,11 @@ def solve_self_bias(vdd, rd, rs, idss_ma, vp):
     }
 
 
+def round_up(volts):
+    """Round up to 1 mV so a suggested supply is never just below the real limit."""
+    return math.ceil(volts * 1000 - 1e-6) / 1000
+
+
 def matches(mine, reference, is_voltage):
     # 1% allows for calculator rounding; 1% of a voltage near 0 V would allow nothing.
     tolerance = 0.01 if is_voltage and abs(reference) < 0.01 else 0.01 * abs(reference)

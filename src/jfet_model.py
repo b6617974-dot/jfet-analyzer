@@ -6,11 +6,14 @@ def require(name, value, ok, rule):
     """Raise ValueError naming the field when value is not finite or breaks its rule."""
     if not math.isfinite(value) or not ok:
         raise ValueError(f"{name} {rule} (got {value:g})")
+    # Far beyond any real part, and small enough that the formulas cannot overflow.
+    if abs(value) > 1e9:
+        raise ValueError(f"{name} is too large (got {value:g})")
 
 
 def check_device(idss_ma, vp):
-    require("IDSS", idss_ma, idss_ma > 0, "must be greater than 0 mA")
-    require("VP", vp, vp < 0, "must be less than 0 V for an N-channel JFET")
+    require("IDSS", idss_ma, idss_ma >= 1e-9, "must be greater than 0 mA")
+    require("VP", vp, vp <= -1e-6, "must be less than 0 V for an N-channel JFET")
 
 
 def drain_current(idss_ma, vp, vgs):
