@@ -4,6 +4,7 @@ import unittest
 
 from ac_analysis import common_source_gain
 from jfet_model import curve_points, drain_current
+from mosfet_bias import solve_divider_bias
 from self_bias import compare, solve_self_bias
 
 
@@ -130,6 +131,49 @@ class AcTests(unittest.TestCase):
 
     def test_no_gain_when_dc_model_fails(self):
         self.assertIsNone(self.gain(vdd=6))
+
+
+class MosfetTests(unittest.TestCase):
+    M1 = dict(vdd=12, r1=1000, r2=1000, rd=2, rs=1, k=0.5, vth=2)
+
+    def solve(self, **changes):
+        return solve_divider_bias(**{**self.M1, **changes})
+
+    def test_m1_normal_bias(self):
+        q = self.solve()
+        for key, expected in (("vg", 6), ("id_ma", 2), ("vgs", 4), ("vds", 6),
+                              ("rejected_id_ma", 8), ("rejected_vgs", -2)):
+            self.assertAlmostEqual(q[key], expected)
+        self.assertEqual(q["status"], "OK")
+
+    def test_large_rd_warns(self):
+        q = self.solve(rd=5)
+        self.assertAlmostEqual(q["vds"], 0)
+        self.assertEqual(q["status"], "WARNING")
+
+    def test_gate_below_threshold_is_cutoff(self):
+        q = self.solve(vth=6)
+        self.assertEqual((q["id_ma"], q["vgs"], q["vds"], q["status"]), (0, 6, 12, "CUTOFF"))
+
+    def test_zero_rs(self):
+        q = self.solve(rs=0, rd=0.5)
+        self.assertAlmostEqual(q["id_ma"], 8)
+        self.assertAlmostEqual(q["vds"], 8)
+        self.assertIsNone(q["rejected_id_ma"])
+
+    def test_solution_satisfies_both_equations(self):
+        for k in (0.01, 0.5, 20):
+            for rs in (0.01, 1, 50):
+                q = self.solve(k=k, rs=rs)
+                with self.subTest(k=k, rs=rs):
+                    self.assertAlmostEqual(q["id_ma"], k * (q["vgs"] - 2) ** 2)
+                    self.assertAlmostEqual(q["vgs"], 6 - q["id_ma"] * rs)
+                    self.assertGreater(q["vgs"], 2)
+
+    def test_invalid_input_names_the_field(self):
+        for field in ("VDD", "R1", "R2", "RD", "RS", "K", "VTH"):
+            with self.subTest(field=field), self.assertRaisesRegex(ValueError, f"^{field} "):
+                self.solve(**{field.lower(): -1})
 
 
 if __name__ == "__main__":

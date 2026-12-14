@@ -1,0 +1,38 @@
+{% extends "base.html" %}
+{% import "_parts.html" as ui with context %}
+{% block title %}MOSFET Voltage Divider{% endblock %}
+{% block heading %}<h1>MOSFET Bias Workbench</h1><p>หาจุดทำงานของ N-channel Enhancement MOSFET แบบ Voltage-Divider Bias</p>{% endblock %}
+{% block view_note %}DC{% endblock %}
+{% block result %}
+{% set q = result.q %}
+<p class="status {{ q.status|lower }}" data-status="{{ q.status }}"><strong>{{ q.status }}</strong>
+{% if q.status == "OK" %}สมการใช้ได้ MOSFET อยู่ใน Saturation
+{% elif q.status == "CUTOFF" %}VG = {{ ui.number(q.vg) }} V ไม่เกิน VTH = {{ "%g"|format(result.vth) }} V จึงไม่มีกระแสไหล
+{% else %}ห้ามใช้ตัวเลขนี้เป็นจุดทำงาน เพราะ VDS = {{ ui.number(q.vds) }} V ต่ำกว่า VGS − VTH = {{ ui.number(q.overdrive) }} V{% endif %}</p>
+<dl class="metrics">
+<div><dt>VG</dt><dd>{{ ui.number(q.vg) }} V</dd></div>
+<div><dt>IDQ</dt><dd>{{ ui.number(q.id_ma) }} mA</dd></div>
+<div><dt>VGSQ</dt><dd>{{ ui.number(q.vgs) }} V</dd></div>
+<div><dt>VDSQ</dt><dd>{{ ui.number(q.vds) }} V</dd></div>
+</dl>
+{% if q.rejected_id_ma is not none %}
+<p class="note">คำตอบที่ตัดทิ้ง: ID = {{ ui.number(q.rejected_id_ma) }} mA ให้ VGS = {{ ui.number(q.rejected_vgs) }} V ซึ่งต่ำกว่า VTH = {{ "%g"|format(result.vth) }} V</p>
+{% endif %}
+<img class="plot" src="{{ result.plot }}" alt="กราฟ Transfer ของ MOSFET กับเส้น Bias จุด Q อยู่ที่ VGS {{ '%.3f'|format(q.vgs) }} V, ID {{ '%.3f'|format(q.id_ma) }} mA">
+{% endblock %}
+{% block circuit_note %}N-MOSFET · Voltage Divider{% endblock %}
+{% block circuit %}
+<svg class="schematic" viewBox="0 0 400 300" role="img" aria-label="R1 และ R2 แบ่งแรงดันให้ Gate, Drain ต่อ RD ไป VDD, Source ต่อ RS ลงกราวด์">
+<path class="wire" d="M110 28H230V44M110 28V44M110 96V196M110 248V266M230 96V127H212M212 163H230V196M230 248V266M110 145H202M202 125V165M212 120V133M212 139V151M212 157V170M230 163V145H224"/>
+<path class="solid" d="M224 139l-11 6 11 6z"/>
+<circle class="wire" cx="214" cy="145" r="34"/>
+{{ ui.resistor(110, 44, "R1 " ~ form.get("r1", "") ~ " kΩ", 14) }}
+{{ ui.resistor(110, 196, "R2 " ~ form.get("r2", "") ~ " kΩ", 14) }}
+{{ ui.resistor(230, 44, "RD " ~ form.get("rd", "") ~ " kΩ", 248) }}
+{{ ui.resistor(230, 196, "RS " ~ form.get("rs", "") ~ " kΩ", 248) }}
+{{ ui.ground(230, 266) }}{{ ui.ground(110, 266) }}
+<circle class="solid" cx="230" cy="28" r="3"/><circle class="solid" cx="110" cy="145" r="3"/>
+<text x="240" y="27">VDD {{ form.get("vdd", "") }} V</text>
+<text x="94" y="141">G</text><text x="240" y="116">D</text><text x="240" y="188">S</text><text x="256" y="150">Q1 N-MOSFET</text>
+</svg>
+{% endblock %}

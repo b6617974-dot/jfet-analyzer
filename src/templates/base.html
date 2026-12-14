@@ -1,50 +1,47 @@
 <!doctype html>
+{% import '_parts.html' as ui with context %}
 <html lang="th">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>{% block title %}{% endblock %} · jfet-analyzer</title>
-<style>
-*{box-sizing:border-box}
-body{margin:0;background:#f5f6f4;color:#1d2522;font:16px/1.6 "Noto Sans Thai","Leelawadee UI",Tahoma,sans-serif}
-main{max-width:1080px;margin:auto;padding:24px 20px 48px}
-h1{font-size:1.5rem;margin:0 0 4px}h2{font-size:1.05rem;margin:24px 0 8px}
-.lead{margin:0 0 20px;color:#55605b}
-.layout{display:grid;grid-template-columns:280px minmax(0,1fr);gap:28px;align-items:start}
-form,.result{background:#fff;border:1px solid #d9deda;border-radius:8px;padding:18px}
-label{display:grid;grid-template-columns:64px 1fr 60px;gap:8px;align-items:center;margin-bottom:8px}
-input{width:100%;padding:8px;border:1px solid #8b9690;border-radius:5px;font:inherit}
-button{width:100%;margin-top:10px;padding:10px;border:0;border-radius:5px;background:#1d5c48;color:#fff;font:inherit;font-weight:600;cursor:pointer}
-button:hover{background:#164737}
-:focus-visible{outline:3px solid #2a78d6;outline-offset:2px}
-.status{padding:10px 14px;border-radius:6px;border-left:5px solid;margin:0 0 16px}
-.ok{background:#eaf5ef;border-color:#1d7a52}.warning{background:#fdf3e1;border-color:#b86e00}.error{background:#fcebea;border-color:#b3261e}
-table{width:100%;border-collapse:collapse;font-variant-numeric:tabular-nums}
-th,td{text-align:left;padding:7px 4px;border-bottom:1px solid #e4e8e5}th{font-weight:500}td{text-align:right}
-img{width:100%;height:auto;margin-top:18px}
-.note{color:#55605b;font-size:.92rem}
-@media(max-width:760px){.layout{grid-template-columns:1fr}}
-</style>
+<link rel="icon" href="data:,">
+<link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
 </head>
 <body>
+<div class="shell">
+<header class="mast">
+<div class="brand"><span class="mark" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M3 12h4l3-6 4 12 3-6h4"/></svg></span>ENG29 2121 · Lab 05</div>
+<nav class="tabs" aria-label="เลือกวงจร">
+<a href="{{ url_for('jfet') }}"{% if request.endpoint == 'jfet' %} aria-current="page"{% endif %}>JFET<small>Self-Bias</small></a>
+<a href="{{ url_for('mosfet') }}"{% if request.endpoint == 'mosfet' %} aria-current="page"{% endif %}>MOSFET<small>Voltage Divider</small></a>
+</nav>
+</header>
 <main>
-{% block heading %}{% endblock %}
-<div class="layout">
-<form method="get" novalidate>
-{% for key, label, unit, _ in fields %}
-<label><span>{{ label }}</span><input name="{{ key }}" inputmode="text" autocomplete="off" value="{{ form.get(key, '') }}"><span>{{ unit }}</span></label>
-{% endfor %}
+<div class="intro">{% block heading %}{% endblock %}</div>
+<div class="workspace">
+<section class="panel setup" aria-labelledby="setup-title">
+<header class="panel-title"><h2 id="setup-title">ตั้งค่าวงจร</h2><span>mA · kΩ · V</span></header>
+<form class="panel-body" method="get" novalidate>
+<div class="fields">{% for key, label, unit, _ in fields %}{{ ui.field(key, label, unit) }}{% endfor %}</div>
 {% block extra_fields %}{% endblock %}
-<button>คำนวณ</button>
+<div class="actions"><button>คำนวณ</button><a href="{{ request.path }}">คืนค่า</a></div>
 </form>
-<div class="result">
+</section>
+<section class="panel view" aria-labelledby="view-title">
+<header class="panel-title"><h2 id="view-title">ผลการคำนวณ</h2><span>{% block view_note %}{% endblock %}</span></header>
+<div class="panel-body">
 {% if error %}
-<p class="status error" role="alert"><strong>ERROR</strong> {{ error }}<br>แก้ค่าในช่องนี้แล้วกดคำนวณอีกครั้ง</p>
-{% else %}
-{% block result %}{% endblock %}
-{% endif %}
+<p class="status error" role="alert"><strong>ERROR</strong> {{ error }}<br>แก้ค่าในช่องนี้ แล้วกดคำนวณอีกครั้ง</p>
+{% else %}{% block result %}{% endblock %}{% endif %}
 </div>
+</section>
+<section class="panel circuit" aria-labelledby="circuit-title">
+<header class="panel-title"><h2 id="circuit-title">วงจร</h2><span>{% block circuit_note %}{% endblock %}</span></header>
+<div class="grid-paper">{% block circuit %}{% endblock %}</div>
+</section>
 </div>
 </main>
+</div>
 </body>
 </html>

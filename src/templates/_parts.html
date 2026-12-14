@@ -1,0 +1,9 @@
+{% macro resistor(x, y, label, text_x) %}
+<path class="wire" d="M{{ x }} {{ y }}v2l7 4-14 8 14 8-14 8 14 8-14 8 7 4v2"/>
+<text x="{{ text_x }}" y="{{ y + 28 }}">{{ label }}</text>
+{% endmacro %}
+{% macro ground(x, y) %}<path class="wire" d="M{{ x - 11 }} {{ y }}h22M{{ x - 7 }} {{ y + 5 }}h14M{{ x - 3 }} {{ y + 10 }}h6"/>{% endmacro %}
+{% macro field(key, label, unit) %}
+<label class="field"><b>{{ label }}</b><input name="{{ key }}" autocomplete="off" value="{{ form.get(key, '') }}"><span>{{ unit }}</span></label>
+{% endmacro %}
+{% macro number(value) %}{{ "%.4f"|format(value) }}{% endmacro %}

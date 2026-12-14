@@ -14,6 +14,15 @@
 | J6a | IDSS = 8 mA, VP = +4 V | ERROR ที่ VP | ERROR: VP must be less than 0 V | ERROR: VP must be less than 0 V (got 4) | PASS |
 | J6b | IDSS = 8 mA, VP = −4 V, VGS = +1 V | ERROR ที่ VGS | ERROR: VGS must be 0 V or less | ERROR: VGS must be 0 V or less (got 1) | PASS |
 
+### ส่วนเสริม
+
+| Case | Input | Expected | AI รัน | ฉันรัน (Observed) | PASS/FAIL |
+|---|---|---|---|---|---|
+| A1 | ค่า J4 | gm = 2 mS, Av = −4 และ −1.333 | 2.0000 mS, −4.0000, −1.3333 | | |
+| A2 | ค่า J5 | ไม่คำนวณ AC, WARNING | WARNING: gain not calculated | | |
+| M1 | VDD = 12 V, R1 = R2 = 1000 kΩ, RD = 2 kΩ, RS = 1 kΩ, K = 0.5 mA/V², VTH = 2 V | IDQ = 2 mA, VGSQ = 4 V, VDSQ = 6 V, OK | 2.0000 mA, 4.0000 V, 6.0000 V, OK | | |
+| W1 | เปิด Web UI ด้วยค่า J4 แล้วเปลี่ยน VP เป็น 4 | ผลเหมือน J4 แล้วขึ้น ERROR โดยไม่มีผลคำนวณ | ตรงตาม Expected | | |
+
 ## คำสั่งที่ใช้
 
 รันจากโฟลเดอร์ `jfet-analyzer`
@@ -27,7 +36,11 @@
 | J5 | `python src/main.py bias --vdd 6 --rd 2 --rs 1 --idss 8 --vp -4` |
 | J6a | `python src/main.py transfer --idss 8 --vp 4` |
 | J6b | `python src/main.py transfer --idss 8 --vp -4 --vgs 1` |
-| ทดสอบอัตโนมัติทั้งหมด | `python src/test_acceptance.py` |
+| A1 | `python src/main.py ac --vdd 15 --rd 2 --rs 1 --idss 8 --vp -4` |
+| A2 | `python src/main.py ac --vdd 6 --rd 2 --rs 1 --idss 8 --vp -4` |
+| M1 | `python src/main.py mosfet --vdd 12 --r1 1000 --r2 1000 --rd 2 --rs 1 --k 0.5 --vth 2` |
+| W1 | `python src/web.py` แล้วเปิด http://127.0.0.1:5055 |
+| ทดสอบอัตโนมัติทั้งหมด | `python -m unittest discover -s src` |
 
 ## วิธีทำของฉัน
 

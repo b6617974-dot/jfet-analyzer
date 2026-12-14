@@ -5,6 +5,7 @@ from pathlib import Path
 
 from ac_analysis import common_source_gain
 from jfet_model import curve_points, drain_current
+from mosfet_bias import mosfet_curve_points, solve_divider_bias
 from plots import transfer_figure
 from self_bias import compare, round_up, solve_self_bias
 
@@ -28,7 +29,7 @@ def run_transfer(args):
     if single:
         print(f"\nAt VGS = {args.vgs:g} V: ID = {single['id_ma']:.4f} mA  [{single['status']}]")
     title = f"N-channel JFET transfer curve (IDSS = {args.idss:g} mA, VP = {args.vp:g} V)"
-    save_plot("transfer_curve.png", transfer_figure(args.idss, args.vp, title))
+    save_plot("transfer_curve.png", transfer_figure(curve_points(args.idss, args.vp), title))
 
 
 def run_bias(args):
@@ -55,7 +56,8 @@ def run_bias(args):
         print(f"  {name} = {value:g} {unit}: {verdict}, difference {result['difference']:+.4f} {unit}")
         if result["is_rejected_root"]:
             print("    This is the rejected root. Use the root with VP <= VGS <= 0.")
-    save_plot("self_bias.png", transfer_figure(args.idss, args.vp, "N-channel JFET self-bias", q, args.rs))
+    points = curve_points(args.idss, args.vp)
+    save_plot("self_bias.png", transfer_figure(points, "N-channel JFET self-bias", q, rs=args.rs))
 
 
 def run_ac(args):
@@ -72,8 +74,26 @@ def run_ac(args):
     print("\nIgnores ro and external load. Negative gain means the output is inverted.")
 
 
+def run_mosfet(args):
+    q = solve_divider_bias(args.vdd, args.r1, args.r2, args.rd, args.rs, args.k, args.vth)
+    print(f"Status: {q['status']}")
+    print(f"VG   = {q['vg']:.4f} V")
+    print(f"IDQ  = {q['id_ma']:.4f} mA")
+    print(f"VGSQ = {q['vgs']:.4f} V")
+    print(f"VDSQ = {q['vds']:.4f} V")
+    if q["status"] == "WARNING":
+        print("\nWARNING: model not applicable. Do not use these values as a Q-point.")
+        print(f"  VDS = {q['vds']:.4f} V is below VGS - VTH = {q['overdrive']:.4f} V.")
+    if q["rejected_id_ma"] is not None:
+        print(f"\nRejected root: ID = {q['rejected_id_ma']:.4f} mA gives "
+              f"VGS = {q['rejected_vgs']:.4f} V, below VTH = {args.vth:g} V (cutoff).")
+    points = mosfet_curve_points(args.k, args.vth, q["vg"])
+    save_plot("mosfet_bias.png", transfer_figure(
+        points, "N-channel MOSFET voltage-divider bias", q, q["vg"], args.rs))
+
+
 def main():
-    parser = argparse.ArgumentParser(description="N-channel JFET analyzer (mA, kOhm, V)")
+    parser = argparse.ArgumentParser(description="N-channel JFET and MOSFET analyzer (mA, kOhm, V)")
     commands = parser.add_subparsers(dest="command", required=True)
 
     transfer = commands.add_parser("transfer", help="plot ID against VGS")
@@ -89,7 +109,14 @@ def main():
     ac = commands.add_parser("ac", help="find gm and common-source gain")
     ac.set_defaults(run=run_ac)
 
-    for command in (bias, ac):
+    mosfet = commands.add_parser("mosfet", help="find the MOSFET voltage-divider Q-point")
+    mosfet.add_argument("--r1", type=float, required=True, help="kOhm, greater than 0")
+    mosfet.add_argument("--r2", type=float, required=True, help="kOhm, greater than 0")
+    mosfet.add_argument("--k", type=float, required=True, help="mA/V^2, greater than 0")
+    mosfet.add_argument("--vth", type=float, required=True, help="V, greater than 0")
+    mosfet.set_defaults(run=run_mosfet)
+
+    for command in (bias, ac, mosfet):
         command.add_argument("--vdd", type=float, required=True, help="V, greater than 0")
         command.add_argument("--rd", type=float, required=True, help="kOhm, 0 or more")
         command.add_argument("--rs", type=float, required=True, help="kOhm, 0 or more")

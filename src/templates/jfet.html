@@ -1,49 +1,58 @@
 {% extends "base.html" %}
+{% import "_parts.html" as ui with context %}
 {% block title %}JFET Self-Bias{% endblock %}
-{% block heading %}
-<h1>JFET Self-Bias</h1>
-<p class="lead">หาจุดทำงานของ N-channel JFET และตรวจคำตอบที่คำนวณเอง</p>
-{% endblock %}
+{% block heading %}<h1>JFET Bias Workbench</h1><p>หาจุดทำงานของ N-channel JFET และตรวจคำตอบที่คำนวณเอง</p>{% endblock %}
 {% block extra_fields %}
-<h2>คำตอบของฉัน (ไม่ใส่ก็ได้)</h2>
-{% for key, name, unit in answers %}
-<label><span>{{ name }}</span><input name="{{ key }}" autocomplete="off" value="{{ form.get(key, '') }}"><span>{{ unit }}</span></label>
-{% endfor %}
+<h3>คำตอบของฉัน (ไม่ใส่ก็ได้)</h3>
+<div class="fields">{% for key, name, unit in answers %}{{ ui.field(key, name, unit) }}{% endfor %}</div>
 {% endblock %}
+{% block view_note %}DC และ AC{% endblock %}
 {% block result %}
 {% set q = result.q %}
-<div class="status {{ q.status|lower }}" data-status="{{ q.status }}">
-<strong>{{ q.status }}</strong>
+<p class="status {{ q.status|lower }}" data-status="{{ q.status }}"><strong>{{ q.status }}</strong>
 {% if q.status == "OK" %}สมการใช้ได้ JFET อยู่ใน Saturation
-{% else %}ห้ามใช้ตัวเลขนี้เป็นจุดทำงาน เพราะ VDS = {{ "%.4f"|format(q.vds) }} V ต่ำกว่า {{ "%.4f"|format(q.saturation_vds) }} V<br>ต้องใช้ VDD อย่างน้อย {{ "%g"|format(result.min_vdd) }} V
-{% endif %}
-</div>
-<table>
-<tr><th>IDQ</th><td>{{ "%.4f"|format(q.id_ma) }} mA</td></tr>
-<tr><th>VGSQ</th><td>{{ "%.4f"|format(q.vgs) }} V</td></tr>
-<tr><th>VDSQ</th><td>{{ "%.4f"|format(q.vds) }} V</td></tr>
-</table>
+{% else %}ห้ามใช้ตัวเลขนี้เป็นจุดทำงาน เพราะ VDS = {{ ui.number(q.vds) }} V ต่ำกว่า VGS − VP = {{ ui.number(q.saturation_vds) }} V<br>ต้องใช้ VDD อย่างน้อย {{ "%g"|format(result.min_vdd) }} V{% endif %}</p>
+<dl class="metrics">
+<div><dt>IDQ</dt><dd>{{ ui.number(q.id_ma) }} mA</dd></div>
+<div><dt>VGSQ</dt><dd>{{ ui.number(q.vgs) }} V</dd></div>
+<div><dt>VDSQ</dt><dd>{{ ui.number(q.vds) }} V</dd></div>
+</dl>
 {% if q.rejected_id_ma is not none %}
-<p class="note">คำตอบที่ตัดทิ้ง: ID = {{ "%.4f"|format(q.rejected_id_ma) }} mA ให้ VGS = {{ "%.4f"|format(q.rejected_vgs) }} V ซึ่งต่ำกว่า VP = {{ "%g"|format(result.vp) }} V</p>
+<p class="note">คำตอบที่ตัดทิ้ง: ID = {{ ui.number(q.rejected_id_ma) }} mA ให้ VGS = {{ ui.number(q.rejected_vgs) }} V ซึ่งต่ำกว่า VP = {{ "%g"|format(result.vp) }} V</p>
 {% endif %}
-<h2>AC analysis (Common-Source)</h2>
-{% if result.ac %}
-<table>
-<tr><th>gm</th><td>{{ "%.4f"|format(result.ac.gm_ms) }} mS</td></tr>
-<tr><th>Av เมื่อมี CS</th><td>{{ "%.4f"|format(result.ac.av_bypassed) }}</td></tr>
-<tr><th>Av เมื่อไม่มี CS</th><td>{{ "%.4f"|format(result.ac.av_unbypassed) }}</td></tr>
+{% if result.checks %}
+<h3>ตรวจคำตอบของฉัน (ต่างได้ไม่เกิน 1%)</h3>
+<table class="checks">
+{% for c in result.checks %}
+<tr data-check="{{ c.name }}" data-match="{{ 'yes' if c.match else 'no' }}"><th scope="row">{{ c.name }}</th><td><strong>{{ "ตรง" if c.match else "ไม่ตรง" }}</strong> ต่าง {{ "%+.4f"|format(c.difference) }} {{ c.unit }}{% if c.is_rejected_root %} นี่คือคำตอบที่ต้องตัดทิ้ง{% endif %}</td></tr>
+{% endfor %}
 </table>
+{% endif %}
+<img class="plot" src="{{ result.plot }}" alt="กราฟ Transfer ตัดกับเส้น Self-Bias ที่ VGS {{ '%.3f'|format(q.vgs) }} V, ID {{ '%.3f'|format(q.id_ma) }} mA">
+<h3>AC analysis · Common-Source</h3>
+{% if result.ac %}
+<dl class="metrics">
+<div><dt>gm</dt><dd>{{ ui.number(result.ac.gm_ms) }} mS</dd></div>
+<div><dt>Av เมื่อมี CS</dt><dd>{{ ui.number(result.ac.av_bypassed) }}</dd></div>
+<div><dt>Av เมื่อไม่มี CS</dt><dd>{{ ui.number(result.ac.av_unbypassed) }}</dd></div>
+</dl>
 <p class="note">ไม่คิด ro และโหลดภายนอก เครื่องหมายลบคือสัญญาณกลับเฟส</p>
 {% else %}
 <p class="note">ไม่คำนวณ เพราะจุดทำงาน DC ยังใช้ไม่ได้</p>
 {% endif %}
-{% if result.checks %}
-<h2>ตรวจคำตอบของฉัน (ต่างได้ไม่เกิน 1%)</h2>
-<table>
-{% for c in result.checks %}
-<tr data-check="{{ c.name }}" data-match="{{ 'yes' if c.match else 'no' }}"><th>{{ c.name }}</th><td>{{ "ตรง" if c.match else "ไม่ตรง" }} ต่าง {{ "%+.4f"|format(c.difference) }} {{ c.unit }}{% if c.is_rejected_root %}<br>นี่คือคำตอบที่ต้องตัดทิ้ง{% endif %}</td></tr>
-{% endfor %}
-</table>
-{% endif %}
-<img src="{{ result.plot }}" alt="กราฟ Transfer กับเส้น Self-Bias ตัดกันที่ VGS {{ '%.3f'|format(q.vgs) }} V, ID {{ '%.3f'|format(q.id_ma) }} mA">
+{% endblock %}
+{% block circuit_note %}N-JFET · Self-Bias{% endblock %}
+{% block circuit %}
+<svg class="schematic" viewBox="0 0 400 300" role="img" aria-label="Drain ต่อ RD ไป VDD, Source ต่อ RS ลงกราวด์, Gate ต่อ RG ลงกราวด์">
+<path class="wire" d="M230 28V44M230 96V128H216M216 120V170M216 162H230V196M230 248V266M110 145H204M110 145V196M110 248V266"/>
+<path class="solid" d="M203 139l12 6-12 6z"/>
+<circle class="wire" cx="214" cy="145" r="34"/>
+{{ ui.resistor(230, 44, "RD " ~ form.get("rd", "") ~ " kΩ", 248) }}
+{{ ui.resistor(230, 196, "RS " ~ form.get("rs", "") ~ " kΩ", 248) }}
+{{ ui.resistor(110, 196, "RG", 76) }}
+{{ ui.ground(230, 266) }}{{ ui.ground(110, 266) }}
+<circle class="solid" cx="230" cy="28" r="3"/><circle class="solid" cx="110" cy="145" r="3"/>
+<text x="240" y="27">VDD {{ form.get("vdd", "") }} V</text>
+<text x="94" y="141">G</text><text x="240" y="116">D</text><text x="240" y="188">S</text><text x="256" y="150">Q1 N-JFET</text>
+</svg>
 {% endblock %}

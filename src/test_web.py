@@ -44,6 +44,24 @@ class WebTests(unittest.TestCase):
                 self.assertIn(next(iter(change)).upper(), page)
                 self.assertNotIn("data-status", page)
 
+    def test_m1_mosfet_page(self):
+        m1 = dict(vdd=12, r1=1000, r2=1000, rd=2, rs=1, k=0.5, vth=2)
+        code, page = self.get("/mosfet", **m1)
+        self.assertEqual(code, 200)
+        for text in ('data-status="OK"', "2.0000 mA", "4.0000 V", "6.0000 V"):
+            self.assertIn(text, page)
+        _, page = self.get("/mosfet", **{**m1, "vth": 6})
+        self.assertIn('data-status="CUTOFF"', page)
+        code, page = self.get("/mosfet", **{**m1, "vth": -1})
+        self.assertEqual(code, 400)
+        self.assertIn("VTH must", page)
+
+    def test_first_visit_shows_the_handout_examples(self):
+        for path in ("/", "/mosfet"):
+            code, page = self.get(path)
+            self.assertEqual(code, 200)
+            self.assertIn('data-status="OK"', page)
+
     def test_my_answer(self):
         _, page = self.get(**J4, my_id=8, my_vds=9)
         self.assertIn('data-check="ID" data-match="no"', page)
