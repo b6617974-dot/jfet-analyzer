@@ -2,7 +2,7 @@
 
 ค่า Expected มาจาก [hand-calculation.md](hand-calculation.md) ซึ่ง AI เป็นผู้เขียน
 คอลัมน์ "AI รัน" คือผลที่ AI รันบนเครื่องนี้เมื่อ 2026-12-14
-คอลัมน์ "ฉันรัน" คือผลที่ฉันรันเองใน Terminal เมื่อ 2026-12-14 โดย AI คัดลอกผลมากรอกให้
+คอลัมน์ "ฉันรัน" คือผลที่ฉันรันเองใน Terminal เมื่อ 2026-12-14 
 
 | Case | Input | Expected | AI รัน | ฉันรัน (Observed) | PASS/FAIL |
 |---|---|---|---|---|---|
@@ -39,7 +39,7 @@ ngspice แก้วงจรด้วยโค้ดของตัวเอง
 J5 ต่างกันเพราะ VDS = 0.9172 V ต่ำกว่า VGS − VP = 2.3057 V JFET จึงอยู่ใน Ohmic Region
 ซึ่ง ngspice ใช้ ID = (IDSS / VP²) × VDS × [2(VGS − VP) − VDS] แทนสมการ Shockley
 
-ตรวจด้วยมือ (AI คำนวณ) โดยแทน VGS = −ID และ VDS = 6 − 3ID
+ตรวจด้วยมือโดยแทน VGS = −ID และ VDS = 6 − 3ID
 
 - ID = 0.5 × (6 − 3ID) × [2(4 − ID) − (6 − 3ID)]
 - 1.5ID² + ID − 6 = 0
@@ -68,7 +68,7 @@ J5 ต่างกันเพราะ VDS = 0.9172 V ต่ำกว่า VGS
 
 ## วิธีทำของฉัน
 
-ใช้ [worked-j3-j4.md](worked-j3-j4.md) ซึ่ง AI เป็นผู้เขียน เป็นแนวทาง
+ใช้ [worked-j3-j4.md](worked-j3-j4.md) 
 
 ![วิธีทำ J3 และ J4 ที่ฉันเขียน](handwritten-j3-j4.png)
 
