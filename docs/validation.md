@@ -1,0 +1,42 @@
+# Validation
+
+ค่า Expected มาจาก [hand-calculation.md](hand-calculation.md) ซึ่ง AI เป็นผู้เขียน
+คอลัมน์ "AI รัน" คือผลที่ AI รันบนเครื่องนี้เมื่อ 2026-12-14
+คอลัมน์ "ฉันรัน" คือผลที่ฉันรันเองใน Terminal เมื่อ 2026-12-14 โดย AI คัดลอกผลมากรอกให้
+
+| Case | Input | Expected | AI รัน | ฉันรัน (Observed) | PASS/FAIL |
+|---|---|---|---|---|---|
+| J1 | IDSS = 8 mA, VP = −4 V, VGS = 0 V | ID = 8 mA, OK | 8.0000 mA, OK | 8.0000 mA, OK | PASS |
+| J2 | ค่าเดิม, VGS = −4 V | ID = 0 mA, CUTOFF | 0.0000 mA, CUTOFF | 0.0000 mA, CUTOFF | PASS |
+| J3 | ค่าเดิม, VGS = −2 V | ID = 2 mA, OK | 2.0000 mA, OK | 2.0000 mA, OK | PASS |
+| J4 | VDD = 15 V, RD = 2 kΩ, RS = 1 kΩ, IDSS = 8 mA, VP = −4 V | IDQ = 2 mA, VGSQ = −2 V, VDSQ = 9 V, OK | 2.0000 mA, −2.0000 V, 9.0000 V, OK | 2.0000 mA, −2.0000 V, 9.0000 V, OK | PASS |
+| J5 | เหมือน J4 แต่ VDD = 6 V | IDQ = 2 mA, VGSQ = −2 V, VDSQ = 0 V, WARNING | 2.0000 mA, −2.0000 V, 0.0000 V, WARNING และบอกให้ใช้ VDD อย่างน้อย 8 V | 2.0000 mA, −2.0000 V, 0.0000 V, WARNING, VDD อย่างน้อย 8 V | PASS |
+| J6a | IDSS = 8 mA, VP = +4 V | ERROR ที่ VP | ERROR: VP must be less than 0 V | ERROR: VP must be less than 0 V (got 4) | PASS |
+| J6b | IDSS = 8 mA, VP = −4 V, VGS = +1 V | ERROR ที่ VGS | ERROR: VGS must be 0 V or less | ERROR: VGS must be 0 V or less (got 1) | PASS |
+
+## คำสั่งที่ใช้
+
+รันจากโฟลเดอร์ `jfet-analyzer`
+
+| Case | คำสั่ง |
+|---|---|
+| J1 | `python src/main.py transfer --idss 8 --vp -4 --vgs 0` |
+| J2 | `python src/main.py transfer --idss 8 --vp -4 --vgs -4` |
+| J3 | `python src/main.py transfer --idss 8 --vp -4 --vgs -2` |
+| J4 | `python src/main.py bias --vdd 15 --rd 2 --rs 1 --idss 8 --vp -4` |
+| J5 | `python src/main.py bias --vdd 6 --rd 2 --rs 1 --idss 8 --vp -4` |
+| J6a | `python src/main.py transfer --idss 8 --vp 4` |
+| J6b | `python src/main.py transfer --idss 8 --vp -4 --vgs 1` |
+| ทดสอบอัตโนมัติทั้งหมด | `python src/test_acceptance.py` |
+
+## วิธีทำของฉัน
+
+ใช้ [worked-j3-j4.md](worked-j3-j4.md) ซึ่ง AI เป็นผู้เขียน เป็นแนวทาง
+
+### Transfer (J3)
+
+(รอแนบรูปกระดาษ)
+
+### Self-Bias (J4) และเหตุผลที่เลือกคำตอบ
+
+(รอแนบรูปกระดาษ)

@@ -1,0 +1,114 @@
+"""Acceptance checks. Expected values come from docs/hand-calculation.md."""
+import math
+import unittest
+
+from jfet_model import curve_points, drain_current
+from self_bias import compare, solve_self_bias
+
+
+class TransferTests(unittest.TestCase):
+    def check(self, vgs, expected_ma, status, idss=8):
+        result = drain_current(idss, -4, vgs)
+        self.assertAlmostEqual(result["id_ma"], expected_ma)
+        self.assertEqual(result["status"], status)
+
+    def test_ac01_zero_vgs_gives_idss(self):
+        self.check(0, 8, "OK")
+
+    def test_ac02_cutoff(self):
+        self.check(-4, 0, "CUTOFF")
+        self.check(-5, 0, "CUTOFF")  # the square law alone would give 0.5 mA here
+
+    def test_ac03_midpoint(self):
+        self.check(-2, 2, "OK")
+
+    def test_ac06_invalid_input_names_the_field(self):
+        cases = [
+            ("VP", (8, 0, -2)),
+            ("VP", (8, 4, -2)),
+            ("VGS", (8, -4, 1)),
+            ("IDSS", (0, -4, -2)),
+            ("IDSS", (math.nan, -4, -2)),
+            ("VP", (8, -math.inf, -2)),
+            ("VGS", (8, -4, math.nan)),
+        ]
+        for field, args in cases:
+            with self.subTest(args=args), self.assertRaisesRegex(ValueError, f"^{field} "):
+                drain_current(*args)
+
+    def test_ac09_current_follows_idss(self):
+        self.check(-2, 2.5, "OK", idss=10)
+
+    def test_curve_matches_reference_table(self):
+        self.assertEqual(
+            curve_points(8, -4, 5), [(-4, 0), (-3, 0.5), (-2, 2), (-1, 4.5), (0, 8)]
+        )
+
+
+class SelfBiasTests(unittest.TestCase):
+    J4 = dict(vdd=15, rd=2, rs=1, idss_ma=8, vp=-4)
+
+    def solve(self, **changes):
+        return solve_self_bias(**{**self.J4, **changes})
+
+    def check(self, q, id_ma, vgs, vds, status):
+        self.assertAlmostEqual(q["id_ma"], id_ma)
+        self.assertAlmostEqual(q["vgs"], vgs)
+        self.assertAlmostEqual(q["vds"], vds)
+        self.assertEqual(q["status"], status)
+
+    def test_ac04_normal_bias(self):
+        q = self.solve()
+        self.check(q, 2, -2, 9, "OK")
+        self.assertAlmostEqual(q["rejected_id_ma"], 8)
+
+    def test_ac05_low_supply_warns(self):
+        q = self.solve(vdd=6)
+        self.check(q, 2, -2, 0, "WARNING")
+        self.assertAlmostEqual(q["min_vdd"], 8)
+
+    def test_supply_exactly_at_the_limit_is_ok(self):
+        self.check(self.solve(vdd=8), 2, -2, 2, "OK")
+        self.assertEqual(self.solve(vdd=7.99)["status"], "WARNING")
+
+    def test_ac06_invalid_input_names_the_field(self):
+        cases = [("VP", "vp", 4), ("VDD", "vdd", 0), ("RD", "rd", -1),
+                 ("RS", "rs", -1), ("IDSS", "idss_ma", 0), ("RS", "rs", math.nan)]
+        for field, key, value in cases:
+            with self.subTest(field=field), self.assertRaisesRegex(ValueError, f"^{field} "):
+                self.solve(**{key: value})
+
+    def test_ac07_compare_with_my_answer(self):
+        q = self.solve()
+        self.assertTrue(compare("ID", 2.01, q)["match"])
+        self.assertFalse(compare("ID", 2.1, q)["match"])
+        wrong_root = compare("ID", 8, q)
+        self.assertFalse(wrong_root["match"])
+        self.assertTrue(wrong_root["is_rejected_root"])
+        self.assertTrue(compare("VGS", -8, q)["is_rejected_root"])
+        self.assertTrue(compare("VDS", 0.005, self.solve(vdd=6))["match"])
+
+    def test_ac08_zero_rs(self):
+        q = self.solve(rs=0)
+        self.check(q, 8, 0, -1, "WARNING")
+        self.assertIsNone(q["rejected_id_ma"])
+
+    def test_agrees_with_bisection(self):
+        for idss in (0.1, 8, 50):
+            for vp in (-0.5, -4, -10):
+                for rs in (0.001, 0.3, 1, 100):
+                    low, high = vp, 0.0
+                    for _ in range(100):
+                        mid = (low + high) / 2
+                        if mid + drain_current(idss, vp, mid)["id_ma"] * rs > 0:
+                            high = mid
+                        else:
+                            low = mid
+                    q = self.solve(idss_ma=idss, vp=vp, rs=rs)
+                    with self.subTest(idss=idss, vp=vp, rs=rs):
+                        self.assertAlmostEqual(q["vgs"], low, places=9)
+                        self.assertTrue(vp <= q["vgs"] <= 0)
+
+
+if __name__ == "__main__":
+    unittest.main()
