@@ -2,6 +2,7 @@
 import math
 import unittest
 
+from ac_analysis import common_source_gain
 from jfet_model import curve_points, drain_current
 from self_bias import compare, solve_self_bias
 
@@ -108,6 +109,27 @@ class SelfBiasTests(unittest.TestCase):
                     with self.subTest(idss=idss, vp=vp, rs=rs):
                         self.assertAlmostEqual(q["vgs"], low, places=9)
                         self.assertTrue(vp <= q["vgs"] <= 0)
+
+
+class AcTests(unittest.TestCase):
+    def gain(self, vdd=15, rd=2, rs=1, idss=8, vp=-4):
+        q = solve_self_bias(vdd, rd, rs, idss, vp)
+        return common_source_gain(q, idss, vp, rd, rs)
+
+    def test_a1_gain(self):
+        ac = self.gain()
+        self.assertAlmostEqual(ac["gm_ms"], 2)
+        self.assertAlmostEqual(ac["av_bypassed"], -4)
+        self.assertAlmostEqual(ac["av_unbypassed"], -4 / 3)
+
+    def test_gm_is_the_slope_of_the_transfer_curve(self):
+        step = 1e-5
+        slope = (drain_current(8, -4, -2 + step)["id_ma"]
+                 - drain_current(8, -4, -2 - step)["id_ma"]) / (2 * step)
+        self.assertAlmostEqual(self.gain()["gm_ms"], slope, places=6)
+
+    def test_no_gain_when_dc_model_fails(self):
+        self.assertIsNone(self.gain(vdd=6))
 
 
 if __name__ == "__main__":

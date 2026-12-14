@@ -4,6 +4,7 @@ import io
 
 from flask import Flask, render_template, request
 
+from ac_analysis import common_source_gain
 from plots import transfer_figure
 from self_bias import compare, round_up, solve_self_bias
 
@@ -42,7 +43,7 @@ def analyze_jfet(form):
         if form.get(key, "").strip()
     ]
     figure = transfer_figure(idss, vp, "N-channel JFET self-bias", q, rs)
-    return {"q": q, "vp": vp, "checks": checks, "min_vdd": round_up(q["min_vdd"]),
+    return {"q": q, "ac": common_source_gain(q, idss, vp, rd, rs), "vp": vp, "checks": checks, "min_vdd": round_up(q["min_vdd"]),
             "plot": to_data_url(figure)}
 
 

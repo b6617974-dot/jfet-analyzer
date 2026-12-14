@@ -26,6 +26,17 @@
 {% if q.rejected_id_ma is not none %}
 <p class="note">คำตอบที่ตัดทิ้ง: ID = {{ "%.4f"|format(q.rejected_id_ma) }} mA ให้ VGS = {{ "%.4f"|format(q.rejected_vgs) }} V ซึ่งต่ำกว่า VP = {{ "%g"|format(result.vp) }} V</p>
 {% endif %}
+<h2>AC analysis (Common-Source)</h2>
+{% if result.ac %}
+<table>
+<tr><th>gm</th><td>{{ "%.4f"|format(result.ac.gm_ms) }} mS</td></tr>
+<tr><th>Av เมื่อมี CS</th><td>{{ "%.4f"|format(result.ac.av_bypassed) }}</td></tr>
+<tr><th>Av เมื่อไม่มี CS</th><td>{{ "%.4f"|format(result.ac.av_unbypassed) }}</td></tr>
+</table>
+<p class="note">ไม่คิด ro และโหลดภายนอก เครื่องหมายลบคือสัญญาณกลับเฟส</p>
+{% else %}
+<p class="note">ไม่คำนวณ เพราะจุดทำงาน DC ยังใช้ไม่ได้</p>
+{% endif %}
 {% if result.checks %}
 <h2>ตรวจคำตอบของฉัน (ต่างได้ไม่เกิน 1%)</h2>
 <table>

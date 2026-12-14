@@ -3,6 +3,7 @@ import argparse
 import sys
 from pathlib import Path
 
+from ac_analysis import common_source_gain
 from jfet_model import curve_points, drain_current
 from plots import transfer_figure
 from self_bias import compare, round_up, solve_self_bias
@@ -57,6 +58,20 @@ def run_bias(args):
     save_plot("self_bias.png", transfer_figure(args.idss, args.vp, "N-channel JFET self-bias", q, args.rs))
 
 
+def run_ac(args):
+    q = solve_self_bias(args.vdd, args.rd, args.rs, args.idss, args.vp)
+    ac = common_source_gain(q, args.idss, args.vp, args.rd, args.rs)
+    print(f"DC status: {q['status']}")
+    if ac is None:
+        print("\nWARNING: gain not calculated, the DC model does not apply.")
+        print(f"  With these parts VDD must be at least {round_up(q['min_vdd']):g} V.")
+        return
+    print(f"gm = {ac['gm_ms']:.4f} mS")
+    print(f"Av with CS    = {ac['av_bypassed']:.4f}")
+    print(f"Av without CS = {ac['av_unbypassed']:.4f}")
+    print("\nIgnores ro and external load. Negative gain means the output is inverted.")
+
+
 def main():
     parser = argparse.ArgumentParser(description="N-channel JFET analyzer (mA, kOhm, V)")
     commands = parser.add_subparsers(dest="command", required=True)
@@ -66,15 +81,19 @@ def main():
     transfer.set_defaults(run=run_transfer)
 
     bias = commands.add_parser("bias", help="find the self-bias Q-point")
-    bias.add_argument("--vdd", type=float, required=True, help="V, greater than 0")
-    bias.add_argument("--rd", type=float, required=True, help="kOhm, 0 or more")
-    bias.add_argument("--rs", type=float, required=True, help="kOhm, 0 or more")
     bias.add_argument("--my-id", type=float, help="mA, your own answer to check")
     bias.add_argument("--my-vgs", type=float, help="V, your own answer to check")
     bias.add_argument("--my-vds", type=float, help="V, your own answer to check")
     bias.set_defaults(run=run_bias)
 
-    for command in (transfer, bias):
+    ac = commands.add_parser("ac", help="find gm and common-source gain")
+    ac.set_defaults(run=run_ac)
+
+    for command in (bias, ac):
+        command.add_argument("--vdd", type=float, required=True, help="V, greater than 0")
+        command.add_argument("--rd", type=float, required=True, help="kOhm, 0 or more")
+        command.add_argument("--rs", type=float, required=True, help="kOhm, 0 or more")
+    for command in (transfer, bias, ac):
         command.add_argument("--idss", type=float, required=True, help="mA, greater than 0")
         command.add_argument("--vp", type=float, required=True, help="V, less than 0")
 

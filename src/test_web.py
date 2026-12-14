@@ -22,6 +22,13 @@ class WebTests(unittest.TestCase):
         for text in ('data-status="OK"', "2.0000 mA", "-2.0000 V", "9.0000 V", "data:image/png"):
             self.assertIn(text, page)
 
+    def test_a1_gain_only_when_dc_is_ok(self):
+        _, page = self.get(**J4)
+        for text in ("2.0000 mS<", "-4.0000", "-1.3333"):
+            self.assertIn(text, page)
+        _, page = self.get(**{**J4, "vdd": 6})
+        self.assertNotIn(" mS<", page)
+
     def test_j5_shows_numbers_with_warning(self):
         code, page = self.get(**{**J4, "vdd": 6})
         self.assertEqual(code, 200)
