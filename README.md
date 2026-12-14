@@ -121,6 +121,16 @@ python -m unittest discover -s src
 
 ถ้าไม่มี Flask การทดสอบ Web UI จะถูกข้าม ส่วนอื่นยังทดสอบได้
 
+### เทียบกับ SPICE (ไม่บังคับ)
+
+ต้องมี [ngspice](https://ngspice.sourceforge.io/) ในเครื่อง ไฟล์นี้ใช้ค่าคงที่ของ J3, J4, J5 และ M1
+
+```
+ngspice -b spice/check.cir
+```
+
+ผลเทียบอยู่ใน [docs/validation.md](docs/validation.md)
+
 ## ข้อจำกัด
 
 - ใช้ได้กับ N-channel JFET และ N-channel Enhancement MOSFET ในบริเวณ Saturation เท่านั้น

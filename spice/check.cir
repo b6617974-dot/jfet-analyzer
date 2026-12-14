@@ -1,0 +1,51 @@
+* jfet-analyzer: cross-check of J3, J4, J5 and M1 (run: ngspice -b spice/check.cir)
+* JFET:   BETA = IDSS/VP^2 = 8 mA/16 = 0.5 mA/V^2, VTO = VP
+* MOSFET: KP = 2*K = 1 mA/V^2 with W = L, VTO = VTH
+.model JN NJF(VTO=-4 BETA=0.5m LAMBDA=0)
+.model MN NMOS(LEVEL=1 VTO=2 KP=1m LAMBDA=0)
+
+* J3: fixed VGS = -2 V, drain held at 15 V (saturation)
+VD3 d3 0 15
+VG3 g3 0 -2
+J3 d3 g3 0 JN
+
+* J4: self-bias, VDD = 15 V
+VDD4 p4 0 15
+RD4 p4 d4 2k
+RS4 s4 0 1k
+RG4 g4 0 1MEG
+J4 d4 g4 s4 JN
+
+* J5: same as J4 with VDD = 6 V
+VDD5 p5 0 6
+RD5 p5 d5 2k
+RS5 s5 0 1k
+RG5 g5 0 1MEG
+J5 d5 g5 s5 JN
+
+* M1: voltage-divider bias
+VDDM pm 0 12
+R1M pm gm 1MEG
+R2M gm 0 1MEG
+RDM pm dm 2k
+RSM sm 0 1k
+M1 dm gm sm sm MN W=100u L=100u
+
+.control
+op
+let j3_id_ma = -i(VD3)*1000
+let j4_id_ma = -i(VDD4)*1000
+let j4_vgs = v(g4)-v(s4)
+let j4_vds = v(d4)-v(s4)
+let j5_id_ma = -i(VDD5)*1000
+let j5_vgs = v(g5)-v(s5)
+let j5_vds = v(d5)-v(s5)
+let m1_id_ma = v(sm)
+let m1_vgs = v(gm)-v(sm)
+let m1_vds = v(dm)-v(sm)
+print j3_id_ma
+print j4_id_ma j4_vgs j4_vds
+print j5_id_ma j5_vgs j5_vds
+print m1_id_ma m1_vgs m1_vds
+.endc
+.end
