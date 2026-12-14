@@ -10,7 +10,8 @@ from mosfet_bias import mosfet_curve_points, solve_divider_bias
 from plots import transfer_figure
 from self_bias import compare, round_up, solve_self_bias
 
-app = Flask(__name__)
+# Vercel serves public/ from its CDN; Flask serves the same folder locally.
+app = Flask(__name__, static_folder="../public/static", static_url_path="/static")
 
 # key, label, unit, starting value
 JFET_FIELDS = [
