@@ -18,10 +18,10 @@
 
 | Case | Input | Expected | AI รัน | ฉันรัน (Observed) | PASS/FAIL |
 |---|---|---|---|---|---|
-| A1 | ค่า J4 | gm = 2 mS, Av = −4 และ −1.333 | 2.0000 mS, −4.0000, −1.3333 | | |
-| A2 | ค่า J5 | ไม่คำนวณ AC, WARNING | WARNING: gain not calculated | | |
-| M1 | VDD = 12 V, R1 = R2 = 1000 kΩ, RD = 2 kΩ, RS = 1 kΩ, K = 0.5 mA/V², VTH = 2 V | IDQ = 2 mA, VGSQ = 4 V, VDSQ = 6 V, OK | 2.0000 mA, 4.0000 V, 6.0000 V, OK | | |
-| W1 | เปิด Web UI ด้วยค่า J4 แล้วเปลี่ยน VP เป็น 4 | ผลเหมือน J4 แล้วขึ้น ERROR โดยไม่มีผลคำนวณ | ตรงตาม Expected | | |
+| A1 | ค่า J4 | gm = 2 mS, Av = −4 และ −1.333 | 2.0000 mS, −4.0000, −1.3333 | 2.0000 mS, −4.0000, −1.3333 | PASS |
+| A2 | ค่า J5 | ไม่คำนวณ AC, WARNING | WARNING: gain not calculated | WARNING: gain not calculated, VDD อย่างน้อย 8 V | PASS |
+| M1 | VDD = 12 V, R1 = R2 = 1000 kΩ, RD = 2 kΩ, RS = 1 kΩ, K = 0.5 mA/V², VTH = 2 V | IDQ = 2 mA, VGSQ = 4 V, VDSQ = 6 V, OK | 2.0000 mA, 4.0000 V, 6.0000 V, OK | 2.0000 mA, 4.0000 V, 6.0000 V, OK | PASS |
+| W1 | เปิด Web UI ด้วยค่า J4 แล้วเปลี่ยน VP เป็น 4 | ผลเหมือน J4 แล้วขึ้น ERROR โดยไม่มีผลคำนวณ | ตรงตาม Expected | หน้า J4 เปิดได้ (HTTP 200) และ VP = 4 ขึ้น ERROR (HTTP 400) | PASS |
 
 ## คำสั่งที่ใช้
 
