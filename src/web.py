@@ -1,13 +1,14 @@
-"""Local web page for the JFET analyzer. Run: python src/web.py"""
+"""Local web page for the FET Q-point analyzer (Lab 06) and the Lab 05 pages. Run: python src/web.py"""
 import base64
 import io
 
-from flask import Flask, render_template, request
+from flask import Flask, abort, render_template, request
 
 from ac_analysis import common_source_gain
+from fet_bias import CASES, DIVIDER, E_MOSFET, FEEDBACK, FIXED, SELF, curve_for, solve_case
 from jfet_model import curve_points
 from mosfet_bias import mosfet_curve_points, solve_divider_bias
-from plots import transfer_figure
+from plots import bias_figure, load_line_figure, transfer_figure
 from self_bias import compare, round_up, solve_self_bias
 
 app = Flask(__name__)
@@ -80,7 +81,81 @@ def show(template, fields, analyze):
     return page, 400 if error else 200
 
 
+# key: label, unit
+CASE_FIELDS = {
+    "vdd": ("VDD", "V"), "vgg": ("VGG", "V"), "r1": ("R1", "kΩ"), "r2": ("R2", "kΩ"),
+    "rd": ("RD", "kΩ"), "rs": ("RS", "kΩ"), "idss": ("IDSS", "mA"), "vp": ("VP", "V"),
+    "k": ("K", "mA/V²"), "vt": ("VT", "V"),
+}
+
+
+def labels_for(q, values):
+    """Return the bias-line and load-line equations with the numbers filled in."""
+    vb, rb = q["vb"], q["rb"]
+    symbols, numbers = {
+        FIXED: ("VGG", f"{vb:g} V"),
+        SELF: ("−ID × RS", f"−{rb:g} × ID"),
+        DIVIDER: ("VG − ID × RS", f"{vb:g} − {rb:g} × ID"),
+        FEEDBACK: ("VD = VDD − ID × RD", f"{vb:g} − {rb:g} × ID"),
+    }[q["bias"]]
+    return {
+        "bias": symbols, "bias_numbers": numbers,
+        "load": "VDD − ID × (RD + RS)" if "rs" in values else "VDD − ID × RD",
+        "load_numbers": f"{q['vdd']:g} − {q['r_load']:g} × ID",
+    }
+
+
+def previous_result(case, form, values):
+    """Solve the values of the last calculation, or return None when there is nothing to compare."""
+    try:
+        old = {key: read_number(form, f"was_{key}", key) for key in values}
+        return (old, solve_case(case, old)) if old != values else None
+    except ValueError:
+        return None
+
+
+def analyze_case(case, form):
+    values = {key: read_number(form, key, CASE_FIELDS[key][0]) for key in CASES[case][2]}
+    q = solve_case(case, values)
+    text = labels_for(q, values)
+    changes, old_points, old_q = [], None, None
+    previous = previous_result(case, form, values)
+    if previous:
+        old, old_q = previous
+        old_points = curve_for(old_q)
+        changes = [(*CASE_FIELDS[key], old[key], values[key])
+                   for key in values if old[key] != values[key]]
+    return {
+        "q": q, "values": values, "text": text, "changes": changes, "before": old_q,
+        "transfer_plot": to_data_url(
+            bias_figure(curve_for(q), q, f"VGS = {text['bias_numbers']}", old_points, old_q)),
+        "load_plot": to_data_url(load_line_figure(q, f"VDS = {text['load_numbers']}", old_q)),
+    }
+
+
 @app.get("/")
+def q_point():
+    case = request.args.get("case", "EE02")
+    if case not in CASES:
+        abort(404)
+    device, bias, defaults = CASES[case]
+    fields = [(key, *CASE_FIELDS[key], f"{value:g}") for key, value in defaults.items()]
+    chosen = any(key in request.args for key in defaults)
+    form = request.args if chosen else {key: value for key, _, _, value in fields}
+    result = error = None
+    try:
+        result = analyze_case(case, form)
+    except ValueError as problem:
+        error = str(problem)
+    # After an error keep comparing with the last calculation that worked.
+    last = {key: form.get(key if result else f"was_{key}", "") for key in defaults}
+    page = render_template("qpoint.html", case=case, cases=CASES, device=device, bias=bias,
+                           fields=fields, form=form, last=last, result=result, error=error,
+                           is_emosfet=device == E_MOSFET)
+    return page, 400 if error else 200
+
+
+@app.get("/jfet")
 def jfet():
     return show("jfet.html", JFET_FIELDS, analyze_jfet)
 

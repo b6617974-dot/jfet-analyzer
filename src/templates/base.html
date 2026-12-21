@@ -11,10 +11,11 @@
 <body>
 <div class="shell">
 <header class="mast">
-<div class="brand"><span class="mark" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M3 12h4l3-6 4 12 3-6h4"/></svg></span>ENG29 2121 · Lab 05</div>
+<div class="brand"><span class="mark" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M3 12h4l3-6 4 12 3-6h4"/></svg></span>ENG29 2121 · Lab 06</div>
 <nav class="tabs" aria-label="เลือกวงจร">
-<a href="{{ url_for('jfet') }}"{% if request.endpoint == 'jfet' %} aria-current="page"{% endif %}>JFET<small>Self-Bias</small></a>
-<a href="{{ url_for('mosfet') }}"{% if request.endpoint == 'mosfet' %} aria-current="page"{% endif %}>MOSFET<small>Voltage Divider</small></a>
+<a href="{{ url_for('q_point') }}"{% if request.endpoint == 'q_point' %} aria-current="page"{% endif %}>FET Q-Point<small>9 วงจร</small></a>
+<a href="{{ url_for('jfet') }}"{% if request.endpoint == 'jfet' %} aria-current="page"{% endif %}>Lab 05 JFET<small>AC · ตรวจคำตอบ</small></a>
+<a href="{{ url_for('mosfet') }}"{% if request.endpoint == 'mosfet' %} aria-current="page"{% endif %}>Lab 05 MOSFET<small>Voltage Divider</small></a>
 </nav>
 </header>
 <main>
@@ -25,7 +26,7 @@
 <form class="panel-body" method="get" novalidate>
 <div class="fields">{% for key, label, unit, _ in fields %}{{ ui.field(key, label, unit) }}{% endfor %}</div>
 {% block extra_fields %}{% endblock %}
-<div class="actions"><button>คำนวณ</button><a href="{{ request.path }}">คืนค่า</a></div>
+<div class="actions"><button>คำนวณ</button><a href="{{ request.path }}{% if case %}?case={{ case }}{% endif %}">คืนค่า</a></div>
 </form>
 </section>
 <section class="panel view" aria-labelledby="view-title">

@@ -1,5 +1,31 @@
 # jfet-analyzer
 
+## Lab 06: FET Bias & Q-Point Analyzer
+
+เว็บสำหรับหาจุดทำงาน DC ของ N-channel JFET, d-MOSFET และ e-MOSFET ครบ 9 วงจร (EE01–EE09)
+แสดง Q-point, แรงดันที่ G/S/D, Transfer curve กับเส้นไบอัส, DC drain load line, ที่มาของสมการ และเทียบผลก่อนกับหลังเปลี่ยนค่า
+
+| FET | Fixed Bias | Self-Bias | Voltage Divider | Drain Feedback |
+|---|---|---|---|---|
+| JFET | EE01 | EE02 | EE03 | – |
+| d-MOSFET | EE04 | EE05 | EE06 | – |
+| e-MOSFET | EE07 | – | EE08 | EE09 |
+
+วิธีเปิด รันจากโฟลเดอร์ `jfet-analyzer`
+
+```
+python -m pip install matplotlib flask
+python src/web.py
+```
+
+แล้วเปิด http://127.0.0.1:5055 เลือกวงจรจากตาราง แก้ค่า แล้วกด "คำนวณ" กด Ctrl+C ใน Terminal เพื่อปิด
+
+ค่าอ้างอิง หลักฐานการตรวจ และคำตอบท้ายใบงานอยู่ใน [docs/lab06.md](docs/lab06.md)
+
+![EE02](docs/lab06/EE02.png)
+
+## Lab 05
+
 โปรแกรมสำหรับ N-channel JFET มีทั้ง CLI และ Web UI ใช้วาดกราฟ ID–VGS หาจุดทำงาน Self-Bias
 และตรวจคำตอบที่คำนวณเอง พร้อมเตือนเมื่อใส่ค่าผิดหรือสมการใช้ไม่ได้
 มีส่วนเสริม AC analysis และ MOSFET Voltage-Divider Bias
@@ -73,7 +99,7 @@ python src/main.py bias --vdd 15 --rd 2 --rs 1 --idss 8 --vp -4 --my-id 2 --my-v
 python src/web.py
 ```
 
-แล้วเปิด http://127.0.0.1:5055 กด Ctrl+C เพื่อปิด หน้านี้เปิดได้เฉพาะในเครื่องตัวเอง
+แล้วเปิด http://127.0.0.1:5055/jfet หรือ http://127.0.0.1:5055/mosfet กด Ctrl+C เพื่อปิด หน้านี้เปิดได้เฉพาะในเครื่องตัวเอง
 
 ### AC analysis
 
@@ -133,13 +159,14 @@ ngspice -b spice/check.cir
 
 ## ข้อจำกัด
 
-- ใช้ได้กับ N-channel JFET และ N-channel Enhancement MOSFET ในบริเวณ Saturation เท่านั้น
+- ใช้ได้กับ N-channel JFET, d-MOSFET และ e-MOSFET ในบริเวณ Saturation เท่านั้น
 - AC analysis ไม่คิด ro โหลดภายนอก และผลของความถี่
 - ใช้แบบจำลองแบบอุดมคติ ไม่คิดอุณหภูมิและความแตกต่างของอุปกรณ์จริง
 - กราฟใน `outputs/` ถูกเขียนทับทุกครั้งที่รัน
 
 ## เอกสาร
 
+- [docs/lab06.md](docs/lab06.md): Lab 06 ค่าอ้างอิงและผลตรวจ EE01–EE09
 - [docs/ideas.md](docs/ideas.md): ไอเดียและ AI Review
 - [docs/design.md](docs/design.md): Requirements, หน่วย และ Data Flow
 - [docs/validation.md](docs/validation.md): ผลตรวจ J1–J6 และส่วนเสริม

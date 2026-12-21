@@ -62,7 +62,7 @@ J5 ต่างกันเพราะ VDS = 0.9172 V ต่ำกว่า VGS
 | A1 | `python src/main.py ac --vdd 15 --rd 2 --rs 1 --idss 8 --vp -4` |
 | A2 | `python src/main.py ac --vdd 6 --rd 2 --rs 1 --idss 8 --vp -4` |
 | M1 | `python src/main.py mosfet --vdd 12 --r1 1000 --r2 1000 --rd 2 --rs 1 --k 0.5 --vth 2` |
-| W1 | `python src/web.py` แล้วเปิด http://127.0.0.1:5055 |
+| W1 | `python src/web.py` แล้วเปิด http://127.0.0.1:5055/jfet |
 | เทียบกับ SPICE | `ngspice -b spice/check.cir` |
 | ทดสอบอัตโนมัติทั้งหมด | `python -m unittest discover -s src` |
 

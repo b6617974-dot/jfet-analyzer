@@ -5,9 +5,9 @@ from jfet_model import require
 from self_bias import VOLTAGE_EPSILON
 
 
-def check_mosfet(k, vth):
+def check_mosfet(k, vth, name="VTH"):
     require("K", k, k >= 1e-9, "must be greater than 0 mA/V^2")
-    require("VTH", vth, vth >= 1e-6, "must be greater than 0 V for an enhancement MOSFET")
+    require(name, vth, vth >= 1e-6, "must be greater than 0 V for an enhancement MOSFET")
 
 
 def solve_divider_bias(vdd, r1, r2, rd, rs, k, vth):

@@ -1,0 +1,107 @@
+{% extends "base.html" %}
+{% import "_parts.html" as ui with context %}
+{% set device_law = "K(VGS − VT)²" if is_emosfet else "IDSS(1 − VGS/VP)²" %}
+{% set v0 = "VT" if is_emosfet else "VP" %}
+{% block title %}{{ case }} {{ device }} {{ bias }}{% endblock %}
+{% block heading %}<h1>FET Q-Point Analyzer</h1><p>เลือกชนิด FET และวงจรไบอัส ปรับค่า แล้วดูว่าจุด Q เกิดจากอะไร</p>
+<div class="table-scroll"><table class="cases">
+<thead><tr><th scope="col">N-channel</th>{% for name in ("Fixed Bias", "Self-Bias", "Voltage Divider", "Drain Feedback") %}<th scope="col">{{ name }}</th>{% endfor %}</tr></thead>
+<tbody>
+{% for family in ("JFET", "d-MOSFET", "e-MOSFET") %}
+<tr><th scope="row">{{ family }}</th>
+{% for name in ("Fixed Bias", "Self-Bias", "Voltage Divider", "Drain Feedback") %}
+<td>{% for id, (d, b, _) in cases.items() if d == family and b == name %}<a href="?case={{ id }}"{% if id == case %} aria-current="true"{% endif %}>{{ id }}</a>{% else %}<span title="ไม่อยู่ในขอบเขตของใบงาน">–</span>{% endfor %}</td>
+{% endfor %}</tr>
+{% endfor %}
+</tbody></table></div>{% endblock %}
+{% block extra_fields %}
+<input type="hidden" name="case" value="{{ case }}">
+{% for key, value in last.items() %}<input type="hidden" name="was_{{ key }}" value="{{ value }}">
+{% endfor %}
+{% if bias != "Voltage Divider" %}<p class="note">ไม่มีช่อง RG เพราะ IG ≈ 0 จึงไม่มีแรงดันตกคร่อม RG และ RG ไม่เปลี่ยนจุด Q ใน DC</p>{% endif %}
+{% endblock %}
+{% block view_note %}{{ case }} · {{ device }} · {{ bias }}{% endblock %}
+{% block result %}
+{% set q = result.q %}{% set v = result["values"] %}{% set text = result.text %}
+<p class="status {{ q.status|lower }}" data-status="{{ q.status }}"><strong>{{ q.status }}</strong>
+{% if q.status == "OK" %}แบบจำลองใช้ได้ {{ device }} อยู่ใน Saturation{% if device == "d-MOSFET" %} ({{ "Enhancement mode เพราะ VGS เป็นบวก" if q.vgs > 0 else "Depletion mode" if q.vgs < 0 else "Zero-Bias" }}){% endif %}
+{% elif q.status == "CUTOFF" %}VGS = {{ ui.number(q.vgs) }} V ไม่เกิน {{ v0 }} = {{ "%g"|format(q.v0) }} V จึงไม่มีกระแส Drain และ VDS = VDD
+{% else %}ห้ามใช้ตัวเลขนี้เป็นจุดทำงาน
+{% if "GATE_FORWARD" in q.reasons %}<br>VGS = {{ ui.number(q.vgs) }} V เป็นบวก Gate ของ JFET จึงไม่ได้ Reverse bias และสมมติฐาน IG ≈ 0 ใช้ไม่ได้{% endif %}
+{% if "NOT_SATURATED" in q.reasons %}<br>VDS = {{ ui.number(q.vds) }} V ต่ำกว่า VGS − {{ v0 }} = {{ ui.number(q.overdrive) }} V อุปกรณ์จึงไม่อยู่ใน Saturation และสมการกระแสนี้ใช้ไม่ได้{% endif %}
+{% endif %}</p>
+<dl class="metrics three">
+{% for name, value, unit in (("IDQ", q.id_ma, "mA"), ("VGSQ", q.vgs, "V"), ("VDSQ", q.vds, "V"), ("VG", q.vg, "V"), ("VS", q.vs, "V"), ("VD", q.vd, "V")) %}
+<div><dt>{{ name }}</dt><dd>{{ ui.number(value) }} {{ unit }}</dd></div>
+{% endfor %}
+</dl>
+<p class="note">VG, VS และ VD วัดเทียบกราวด์ ส่วน VGS = VG − VS และ VDS = VD − VS</p>
+{% if result.before %}
+<h3>เทียบกับการคำนวณครั้งก่อน</h3>
+<p>เปลี่ยน {% for label, unit, old, new in result.changes %}{{ label }} จาก {{ "%g"|format(old) }} เป็น {{ "%g"|format(new) }} {{ unit }}{{ ", " if not loop.last }}{% endfor %}</p>
+<table class="checks">
+<thead><tr><th scope="col">ค่า</th><th scope="col">ก่อน</th><th scope="col">หลัง</th><th scope="col">เปลี่ยน</th></tr></thead>
+{% for name, key, unit in (("ID", "id_ma", "mA"), ("VGS", "vgs", "V"), ("VDS", "vds", "V")) %}
+<tr data-compare="{{ name }}"><th scope="row">{{ name }}</th><td>{{ ui.number(result.before[key]) }}</td><td>{{ ui.number(q[key]) }}</td><td>{{ "%+.4f"|format(q[key] - result.before[key]) }} {{ unit }}</td></tr>
+{% endfor %}
+<tr><th scope="row">Status</th><td>{{ result.before.status }}</td><td>{{ q.status }}</td><td></td></tr>
+</table>
+<p class="note">ในกราฟ สีเทาคือครั้งก่อน</p>
+{% endif %}
+<img class="plot" src="{{ result.transfer_plot }}" alt="Transfer curve ของ {{ device }} ตัดกับเส้นไบอัสที่ VGS {{ '%.3f'|format(q.vgs) }} V, ID {{ '%.3f'|format(q.id_ma) }} mA">
+<img class="plot" src="{{ result.load_plot }}" alt="DC drain load line และจุด Q ที่ VDS {{ '%.3f'|format(q.vds) }} V, ID {{ '%.3f'|format(q.id_ma) }} mA">
+<h3>ที่มาของจุด Q</h3>
+<ol class="steps">
+<li>สมการอุปกรณ์<code>ID = {{ device_law }}{% if is_emosfet %} = {{ "%g"|format(v.k) }}(VGS − {{ "%g"|format(v.vt) }})²{% else %} = {{ "%g"|format(v.idss) }}(1 − VGS/({{ "%g"|format(v.vp) }}))²{% endif %}</code></li>
+<li>สมการไบอัส{% if bias == "Voltage Divider" %}<code>VG = VDD × R2/(R1 + R2) = {{ "%g"|format(v.vdd) }} × {{ "%g"|format(v.r2) }}/({{ "%g"|format(v.r1) }} + {{ "%g"|format(v.r2) }}) = {{ ui.number(q.vg) }} V</code>{% endif %}<code>VGS = {{ text.bias }} = {{ text.bias_numbers }}</code></li>
+{% if q.status == "CUTOFF" %}
+<li>เส้นไบอัสอยู่ที่ VGS ≤ {{ v0 }} ตั้งแต่ ID = 0 จึงเป็น Cutoff<code>ID = 0 mA</code></li>
+{% else %}
+<li>แก้สองสมการพร้อมกัน<code>ID = {{ ui.number(q.id_ma) }} mA, VGS = {{ ui.number(q.vgs) }} V</code>{% if q.rejected_id_ma is not none %}ตัดรากอีกตัวทิ้ง: ID = {{ ui.number(q.rejected_id_ma) }} mA ให้ VGS = {{ ui.number(q.rejected_vgs) }} V ซึ่งต่ำกว่า {{ v0 }} = {{ "%g"|format(q.v0) }} V อุปกรณ์ไม่นำกระแส{% endif %}</li>
+{% endif %}
+<li>Drain load line<code>VDS = {{ text.load }} = {{ text.load_numbers }} = {{ ui.number(q.vds) }} V</code></li>
+{% if q.status != "CUTOFF" %}<li>ตรวจ Saturation: VDS ≥ VGS − {{ v0 }}<code>{{ ui.number(q.vds) }} {{ "<" if "NOT_SATURATED" in q.reasons else "≥" }} {{ ui.number(q.overdrive) }} → {{ "ไม่ผ่าน" if "NOT_SATURATED" in q.reasons else "ผ่าน" }}</code></li>{% endif %}
+</ol>
+{% endblock %}
+{% block circuit_note %}{{ device }} · {{ bias }}{% endblock %}
+{% block circuit %}
+{% set has_rs = "rs" in last %}
+<svg class="schematic" viewBox="0 0 400 300" role="img" aria-label="วงจร {{ device }} แบบ {{ bias }}: Drain ต่อ RD ไป VDD, Source ต่อ{{ ' RS ลงกราวด์' if has_rs else 'กราวด์' }}">
+{% if device == "JFET" %}
+<path class="wire" d="M230 96V128H216M216 120V170M216 162H230V196M110 145H204"/>
+<path class="solid" d="M203 139l12 6-12 6z"/>
+{% else %}
+<path class="wire" d="M230 96V127H212M212 163H230V196M110 145H202M202 125V165M230 163V145H224{{ 'M212 120V133M212 139V151M212 157V170' if is_emosfet else 'M212 120V170' }}"/>
+<path class="solid" d="M224 139l-11 6 11 6z"/>
+{% endif %}
+<circle class="wire" cx="214" cy="145" r="34"/>
+<path class="wire" d="M230 28V44"/>
+{{ ui.resistor(230, 44, "RD " ~ form.get("rd", "") ~ " kΩ", 248) }}
+{% if has_rs %}{{ ui.resistor(230, 196, "RS " ~ form.get("rs", "") ~ " kΩ", 248) }}<path class="wire" d="M230 248V266"/>{% else %}<path class="wire" d="M230 196V266"/>{% endif %}
+{{ ui.ground(230, 266) }}
+{% if bias == "Voltage Divider" %}
+<path class="wire" d="M230 28H110V44M110 96V196M110 248V266"/>
+{{ ui.resistor(110, 44, "R1 " ~ form.get("r1", "") ~ " kΩ", 14) }}
+{{ ui.resistor(110, 196, "R2 " ~ form.get("r2", "") ~ " kΩ", 14) }}
+{{ ui.ground(110, 266) }}
+{% elif bias == "Self-Bias" %}
+<path class="wire" d="M110 145V196M110 248V266"/>
+{{ ui.resistor(110, 196, "RG", 76) }}
+{{ ui.ground(110, 266) }}
+{% elif bias == "Fixed Bias" %}
+<path class="wire" d="M110 145V156M110 208V218M110 250V266"/>
+{{ ui.resistor(110, 156, "RG", 76) }}
+<circle class="wire" cx="110" cy="234" r="16"/>
+<text x="106" y="232">+</text><text x="106" y="246">−</text>
+<text x="14" y="238">VGG {{ form.get("vgg", "") }} V</text>
+{{ ui.ground(110, 266) }}
+{% else %}
+<path class="wire" d="M230 104H196M144 104H110V145"/>
+{{ ui.resistor_h(144, 104, "RG") }}
+<circle class="solid" cx="230" cy="104" r="3"/>
+{% endif %}
+<circle class="solid" cx="230" cy="28" r="3"/>{% if bias != "Drain Feedback" %}<circle class="solid" cx="110" cy="145" r="3"/>{% endif %}
+<text x="240" y="27">VDD {{ form.get("vdd", "") }} V</text>
+<text x="94" y="141">G</text><text x="240" y="116">D</text><text x="240" y="188">S</text><text x="256" y="150">N-{{ device }}</text>
+</svg>
+{% endblock %}

@@ -13,7 +13,7 @@ def require(name, value, ok, rule):
 
 def check_device(idss_ma, vp):
     require("IDSS", idss_ma, idss_ma >= 1e-9, "must be greater than 0 mA")
-    require("VP", vp, vp <= -1e-6, "must be less than 0 V for an N-channel JFET")
+    require("VP", vp, vp <= -1e-6, "must be less than 0 V for an N-channel device")
 
 
 def drain_current(idss_ma, vp, vgs):
