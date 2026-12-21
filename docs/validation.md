@@ -1,6 +1,6 @@
 # Validation
 
-ค่า Expected มาจาก [hand-calculation.md](hand-calculation.md) ซึ่ง AI เป็นผู้เขียน
+ค่า Expected มาจาก [hand-calculation.md](hand-calculation.md) ซึ่ง AI เป็นผู้เสนอ
 คอลัมน์ "AI รัน" คือผลที่ AI รันบนเครื่องนี้เมื่อ 2026-12-14
 คอลัมน์ "ฉันรัน" คือผลที่ฉันรันเองใน Terminal เมื่อ 2026-12-14 
 
