@@ -11,7 +11,9 @@
 | d-MOSFET | EE04 | EE05 | EE06 | – |
 | e-MOSFET | EE07 | – | EE08 | EE09 |
 
-วิธีเปิด รันจากโฟลเดอร์ `jfet-analyzer`
+เปิดออนไลน์: https://fet-analyzer-lab06.vercel.app
+
+วิธีเปิดในเครื่อง ใช้ branch `lab06` และรันจากโฟลเดอร์ `jfet-analyzer`
 
 ```
 python -m pip install matplotlib flask
